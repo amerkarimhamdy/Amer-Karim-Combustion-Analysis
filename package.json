@@ -1,0 +1,12 @@
+{
+  "name": "amer-karim-combustion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Combustion analysis: the oxygen a fuel needs, the carbon dioxide and water it gives, air volumes at STP and heat per gram, by Amer Karim",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "author": "Amer Karim"
+}

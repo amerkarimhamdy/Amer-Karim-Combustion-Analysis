@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amer Karim — Combustion Analysis</title>
+<style>
+:root{--ink:#13212c;--muted:#5b7085;--line:#d8e1e8;--bg:#f5f8fa;--accent:#0b6f9c;--warn:#a3231b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+header{background:var(--ink);color:#fff;padding:18px 20px}
+header h1{margin:0;font-size:1.25rem}
+header p{margin:4px 0 0;color:#b9cddc;font-size:.9rem}
+main{max-width:920px;margin:0 auto;padding:18px}
+section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+label{display:block;font-weight:600;font-size:.88rem;margin-bottom:4px}
+input{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfdfe;direction:ltr;text-align:left}
+.hint{color:var(--muted);font-size:.82rem;margin:6px 0 0}
+button{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 18px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}
+th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
+td.num{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left}
+.eq{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:center;background:#f0f7fb;border-radius:8px;padding:10px;margin-top:10px;font-size:.95rem}
+.err{color:var(--warn);font-weight:600}
+footer{color:var(--muted);font-size:.82rem;text-align:center;padding:8px 0 24px}
+</style>
+<header>
+  <h1>Amer Karim — Combustion Analysis</h1>
+  <p>احتراق الوقود: الأكسجين اللازم، وثاني أكسيد الكربون والماء الناتجين، وحجم الهواء، والحرارة لكل جرام</p>
+</header>
+<main>
+<section>
+  <h2>1) معادلة الاحتراق</h2>
+  <div class="grid">
+    <div><label for="f1">صيغة الوقود (CH4 أو C2H5OH)</label><input id="f1" value="CH4"></div>
+  </div>
+  <p class="hint">CxHyOz + (x + y/4 − z/2) O2 → x CO2 + (y/2) H2O.</p>
+  <p style="margin-top:12px"><button onclick="runEquation()">اعرض المعادلة</button></p>
+  <div id="eout"></div>
+</section>
+
+<section>
+  <h2>2) احتراق كتلة معينة</h2>
+  <div class="grid">
+    <div><label for="f2">صيغة الوقود</label><input id="f2" value="CH4"></div>
+    <div><label for="m2">كتلة الوقود (g)</label><input id="m2" value="16"></div>
+  </div>
+  <p class="hint">الكتلة الداخلة = الوقود + الأكسجين، والكتلة الخارجة = CO2 + H2O، ولازم يتساووا.</p>
+  <p style="margin-top:12px"><button onclick="runBurn()">احسب</button></p>
+  <div id="bout"></div>
+</section>
+
+<section>
+  <h2>3) الهواء اللازم عند STP</h2>
+  <div class="grid">
+    <div><label for="f3">صيغة الوقود</label><input id="f3" value="CH4"></div>
+    <div><label for="m3">كتلة الوقود (g)</label><input id="m3" value="16"></div>
+  </div>
+  <p class="hint">الهواء فيه 21% أكسجين بالحجم.</p>
+  <p style="margin-top:12px"><button onclick="runAir()">احسب الهواء</button></p>
+  <div id="aout"></div>
+</section>
+
+<section>
+  <h2>4) أنهي وقود يدّي حرارة أكتر لكل جرام؟</h2>
+  <div class="grid">
+    <div><label for="fa">الوقود الأول</label><input id="fa" value="CH4"></div>
+    <div><label for="ha">حرارته لكل مول (kJ)</label><input id="ha" value="890"></div>
+    <div><label for="fb">الوقود الثاني</label><input id="fb" value="C3H8"></div>
+    <div><label for="hb">حرارته لكل مول (kJ)</label><input id="hb" value="2220"></div>
+  </div>
+  <p style="margin-top:12px"><button onclick="runCompare()">قارن</button></p>
+  <div id="cout"></div>
+</section>
+<footer>Amer Karim · تحليل الاحتراق · C 12، H 1، O 16 · الحجم المولي 22.414 L</footer>
+</main>
+<script src="lib.js"></script>
+<script>
+function row(t, v) { return '<tr><th>' + t + '</th><td class="num">' + v + '</td></tr>'; }
+function show(id, rows) { document.getElementById(id).innerHTML = '<table>' + rows.join('') + '</table>'; }
+function fail(id, e) { document.getElementById(id).innerHTML = '<p class="err">' + e.message + '</p>'; }
+function num(x) { return Number(x).toLocaleString('en-US', { maximumFractionDigits: 4 }); }
+function v(id) { return document.getElementById(id).value; }
+
+function runEquation() {
+  try {
+    var s = Combustion.stoichiometry(v('f1'));
+    var f = String(v('f1')).toUpperCase();
+    var eq = f + ' + ' + num(s.o2) + ' O2 → ' + s.co2 + ' CO2 + ' + num(s.water) + ' H2O';
+    document.getElementById('eout').innerHTML = '<div class="eq">' + eq + '</div>' +
+      '<table>' + row('الكتلة المولية للوقود', num(s.molarMass) + ' g/mol') + row('عدد ذرات C', s.C) + row('عدد ذرات H', s.H) + row('عدد ذرات O', s.O) + '</table>';
+  } catch (e) { fail('eout', e); }
+}
+
+function runBurn() {
+  try {
+    var b = Combustion.burn(v('f2'), v('m2'));
+    show('bout', [
+      row('مولات الوقود', num(b.molesFuel)),
+      row('الأكسجين اللازم (mol)', num(b.oxygenMoles)),
+      row('الأكسجين اللازم (g)', num(b.oxygenMass)),
+      row('ثاني أكسيد الكربون (mol)', num(b.co2Moles)),
+      row('ثاني أكسيد الكربون (g)', num(b.co2Mass)),
+      row('الماء (mol)', num(b.waterMoles)),
+      row('الماء (g)', num(b.waterMass)),
+      row('الكتلة الداخلة', num(b.massIn) + ' g'),
+      row('الكتلة الخارجة', num(b.massOut) + ' g')
+    ]);
+  } catch (e) { fail('bout', e); }
+}
+
+function runAir() {
+  try {
+    var a = Combustion.airNeeded(v('f3'), v('m3'));
+    show('aout', [row('حجم الأكسجين عند STP', num(a.oxygenLitres) + ' L'), row('حجم الهواء اللازم', num(a.airLitres) + ' L')]);
+  } catch (e) { fail('aout', e); }
+}
+
+function runCompare() {
+  try {
+    var ranked = Combustion.compareFuels([
+      { formula: v('fa'), heatPerMole: v('ha') },
+      { formula: v('fb'), heatPerMole: v('hb') }
+    ]);
+    show('cout', ranked.map(function (r, i) {
+      return row((i === 0 ? 'الأعلى: ' : '') + r.formula, num(r.heatPerGram) + ' kJ/g (كتلة مولية ' + num(r.molarMass) + ')');
+    }));
+  } catch (e) { fail('cout', e); }
+}
+</script>
+</html>
