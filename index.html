@@ -87,7 +87,8 @@ function runEquation() {
   try {
     var s = Combustion.stoichiometry(v('f1'));
     var f = String(v('f1')).toUpperCase();
-    var eq = f + ' + ' + num(s.o2) + ' O2 → ' + s.co2 + ' CO2 + ' + num(s.water) + ' H2O';
+    function coef(n) { return n === 1 ? '' : num(n) + ' '; }
+    var eq = f + ' + ' + num(s.o2) + ' O2 → ' + coef(s.co2) + 'CO2 + ' + coef(s.water) + 'H2O';
     document.getElementById('eout').innerHTML = '<div class="eq">' + eq + '</div>' +
       '<table>' + row('الكتلة المولية للوقود', num(s.molarMass) + ' g/mol') + row('عدد ذرات C', s.C) + row('عدد ذرات H', s.H) + row('عدد ذرات O', s.O) + '</table>';
   } catch (e) { fail('eout', e); }
